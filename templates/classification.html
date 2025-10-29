@@ -1,0 +1,548 @@
+<!-- templates/classification.html - Enhanced with both models and comparison -->
+{% extends "base.html" %}
+{% block title %}Classification{% endblock %}
+{% block content %}
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        animation: fadeInDown 0.6s ease-out;
+    }
+
+    .page-title {
+        font-size: 2.75rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-title .emoji {
+        -webkit-text-fill-color: initial;
+        background: none;
+        -webkit-background-clip: initial;
+        background-clip: initial;
+        display: inline-block;
+    }
+
+    .page-subtitle {
+        color: #6b7280;
+        font-size: 1.1rem;
+    }
+
+    /* Model Comparison Header */
+    .comparison-banner {
+        background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 10px 30px rgba(245, 158, 11, 0.15);
+        animation: fadeInUp 0.6s ease-out;
+        border-left: 5px solid #f59e0b;
+    }
+
+    .comparison-content {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .model-badge {
+        background: white;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+
+    .model-badge:hover {
+        transform: translateY(-5px);
+    }
+
+    .model-badge-title {
+        font-size: 0.85rem;
+        color: #6b7280;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .model-badge-name {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #111827;
+    }
+
+    .vs-divider {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #f59e0b;
+    }
+
+    /* Accuracy Showcase Cards */
+    .accuracy-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .accuracy-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        animation: zoomIn 0.6s ease-out;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .accuracy-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+        animation: rotate 15s linear infinite;
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes zoomIn {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .accuracy-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .accuracy-card.rf-card {
+        border-top: 5px solid #10b981;
+    }
+
+    .accuracy-card.nb-card {
+        border-top: 5px solid #6366f1;
+    }
+
+    .accuracy-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .model-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 1.5rem;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+    }
+
+    .model-icon.rf-icon {
+        background: linear-gradient(135deg, #d1fae5, #6ee7b7);
+    }
+
+    .model-icon.nb-icon {
+        background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+    }
+
+    .model-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 1rem;
+    }
+
+    .accuracy-value {
+        font-size: 3.5rem;
+        font-weight: 900;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+
+    .accuracy-value.rf-value {
+        background: linear-gradient(135deg, #10b981, #059669);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .accuracy-value.nb-value {
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .accuracy-label {
+        color: #6b7280;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    /* Section Headers */
+    .section-header {
+        text-align: center;
+        margin: 3rem 0 2rem;
+    }
+
+    .section-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 0.5rem;
+    }
+
+    .section-subtitle {
+        color: #6b7280;
+        font-size: 1rem;
+    }
+
+    /* Model Cards */
+    .model-comparison-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .model-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .model-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .model-card-header {
+        padding: 1.5rem 2rem;
+        color: white;
+        font-weight: 700;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .model-card-header.rf-header {
+        background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .model-card-header.nb-header {
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+    }
+
+    .model-card-body {
+        padding: 2rem;
+    }
+
+    .report-container {
+        background: #1f2937;
+        color: #f9fafb;
+        padding: 1.5rem;
+        border-radius: 12px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+        font-size: 0.85rem;
+        line-height: 1.6;
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        margin-top: 1rem;
+    }
+
+    .report-container pre {
+        margin: 0;
+        color: #f9fafb;
+        background: transparent;
+        padding: 0;
+    }
+
+    /* Comparison Table Enhancement */
+    .comparison-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        animation: fadeInUp 0.6s ease-out 0.3s both;
+    }
+
+    .comparison-card-header {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        padding: 1.5rem 2rem;
+        font-weight: 700;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .comparison-card-body {
+        padding: 2rem;
+    }
+
+    .table {
+        margin-bottom: 0;
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+    }
+
+    .table thead th {
+        border: none;
+        padding: 1rem;
+        font-weight: 600;
+    }
+
+    .table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table tbody tr {
+        transition: all 0.2s ease;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .table tbody tr:hover {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        transform: scale(1.01);
+    }
+
+    /* Winner Badge */
+    .winner-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        background: linear-gradient(135deg, #fcd34d, #f59e0b);
+        color: #78350f;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        margin-left: 0.5rem;
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    /* Insight Boxes */
+    .insight-box {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 1.5rem;
+        border-left: 4px solid #f59e0b;
+    }
+
+    .insight-box strong {
+        color: #78350f;
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .insight-box p {
+        color: #92400e;
+        margin-bottom: 0;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+        .page-title {
+            font-size: 2rem;
+        }
+
+        .accuracy-row {
+            grid-template-columns: 1fr;
+        }
+
+        .model-comparison-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .accuracy-value {
+            font-size: 2.5rem;
+        }
+    }
+</style>
+
+<div class="page-header">
+    <h1 class="page-title"><span class="emoji">🔍</span> Classification Analysis</h1>
+    <p class="page-subtitle">Comprehensive comparison of Random Forest and Naive Bayes models</p>
+</div>
+
+<div class="comparison-banner">
+    <div class="comparison-content">
+        <div class="model-badge">
+            <div class="model-badge-title">Model 1</div>
+            <div class="model-badge-name">🌳 Random Forest</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="model-badge">
+            <div class="model-badge-title">Model 2</div>
+            <div class="model-badge-name">🧮 Naive Bayes</div>
+        </div>
+    </div>
+</div>
+
+<div class="accuracy-row">
+    <div class="accuracy-card rf-card">
+        <div class="accuracy-content">
+            <div class="model-icon rf-icon">🌳</div>
+            <div class="model-name">Random Forest</div>
+            <div class="accuracy-value rf-value">{{ (rf_accuracy | float * 100) | round(1) }}%</div>
+            <div class="accuracy-label">Model Accuracy</div>
+        </div>
+    </div>
+
+    <div class="accuracy-card nb-card">
+        <div class="accuracy-content">
+            <div class="model-icon nb-icon">🧮</div>
+            <div class="model-name">Naive Bayes</div>
+            <div class="accuracy-value nb-value">{{ (nb_accuracy | float * 100) | round(1) }}%</div>
+            <div class="accuracy-label">Model Accuracy</div>
+        </div>
+    </div>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">📊 Classification Reports</h2>
+    <p class="section-subtitle">Detailed performance metrics for each model</p>
+</div>
+
+<div class="model-comparison-grid">
+    <div class="model-card">
+        <div class="model-card-header rf-header">
+            <i class="bi bi-file-earmark-text"></i>
+            Random Forest Report
+        </div>
+        <div class="model-card-body">
+            <p><strong style="color: #10b981; font-size: 1.1rem;">Accuracy: {{ rf_accuracy }}</strong></p>
+            <div class="report-container">
+                <pre>{{ rf_class_report }}</pre>
+            </div>
+            <div class="insight-box" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-left-color: #10b981;">
+                <strong style="color: #065f46;">🌟 Random Forest Strength</strong>
+                <p style="color: #047857;">Ensemble learning with multiple decision trees provides robust predictions and handles complex patterns effectively.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="model-card">
+        <div class="model-card-header nb-header">
+            <i class="bi bi-file-earmark-text"></i>
+            Naive Bayes Report
+        </div>
+        <div class="model-card-body">
+            <p><strong style="color: #6366f1; font-size: 1.1rem;">Accuracy: {{ nb_accuracy }}</strong></p>
+            <div class="report-container">
+                <pre>{{ nb_class_report }}</pre>
+            </div>
+            <div class="insight-box" style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-left-color: #6366f1;">
+                <strong style="color: #3730a3;">⚡ Naive Bayes Strength</strong>
+                <p style="color: #4338ca;">Fast and efficient probabilistic classifier based on Bayes' theorem, excellent for baseline comparisons.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">🎯 Confusion Matrices</h2>
+    <p class="section-subtitle">Visual representation of prediction accuracy</p>
+</div>
+
+<div class="model-comparison-grid">
+    <div class="model-card">
+        <div class="model-card-header rf-header">
+            <i class="bi bi-grid-3x3-gap"></i>
+            Random Forest Confusion Matrix
+        </div>
+        <div class="model-card-body">
+            {{ rf_cm_div | safe }}
+            <div class="insight-box" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-left-color: #10b981;">
+                <strong style="color: #065f46;">💡 How to Read</strong>
+                <p style="color: #047857;">Diagonal values show correct predictions. Higher diagonal values indicate better performance across all crop types.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="model-card">
+        <div class="model-card-header nb-header">
+            <i class="bi bi-grid-3x3-gap"></i>
+            Naive Bayes Confusion Matrix
+        </div>
+        <div class="model-card-body">
+            {{ nb_cm_div | safe }}
+            <div class="insight-box" style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-left-color: #6366f1;">
+                <strong style="color: #3730a3;">💡 How to Read</strong>
+                <p style="color: #4338ca;">Compare with Random Forest to identify which model handles specific crop classifications better.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">📈 Feature Importance & Model Comparison</h2>
+    <p class="section-subtitle">Understanding key factors and performance metrics</p>
+</div>
+
+<div class="model-comparison-grid">
+    <div class="model-card">
+        <div class="model-card-header rf-header">
+            <i class="bi bi-bar-chart-line"></i>
+            Random Forest Feature Importance
+        </div>
+        <div class="model-card-body">
+            {{ rf_imp_div | safe }}
+            <div class="insight-box" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-left-color: #10b981;">
+                <strong style="color: #065f46;">🔍 Feature Analysis</strong>
+                <p style="color: #047857;">These rankings reveal which agricultural parameters have the greatest influence on crop predictions in the Random Forest model.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="comparison-card">
+        <div class="comparison-card-header">
+            <i class="bi bi-trophy"></i>
+            Model Performance Comparison
+        </div>
+        <div class="comparison-card-body">
+            {{ comparison_html | safe }}
+            <div class="insight-box">
+                <strong>🏆 Winner Determination</strong>
+                <p>The model with higher accuracy provides more reliable crop recommendations. Consider both accuracy and computational efficiency for production deployment.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
